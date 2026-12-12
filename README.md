@@ -1,8 +1,11 @@
 # Vice250
 
-An in-game trainer for **GTA VI** (`PPSA38500`) on **KytyPS5-Native**: 633 features in 14 categories, drawn straight into the game's swapchain by a Vulkan layer, driven by a Rust process that runs its calls inside the game's own script tick.
+**A Rust in-game trainer for GTA VI (`PPSA38500`) on KytyPS5-Native.** 633 features in 14 categories, drawn
+straight into the game's swapchain by a Rust Vulkan layer, driven by a Rust process that runs its calls
+inside the game's own script tick.
 
-No emulator fork. No game files. No jailbreak.
+No emulator fork. No game files. No jailbreak. Everything here is Rust - the layer and the menu are ~3 MB
+of release binaries.
 
 | | |
 |---|---|
