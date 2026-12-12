@@ -1,0 +1,14 @@
+﻿target/
+*.so
+*.log
+/dev/
+research/
+patches/
+native/
+.tramp_work/
+*.gdb
+*.ppm
+*.tgz
+.repo-tools/
+vice250-src.tgz
+

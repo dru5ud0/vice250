@@ -1,0 +1,16 @@
+{
+  "file_format_version": "1.1.2",
+  "layer": {
+    "name": "VK_LAYER_VICE250_overlay",
+    "type": "GLOBAL",
+    "library_path": "@LIB@",
+    "api_version": "1.3.0",
+    "implementation_version": "1",
+    "description": "Vice250 in-frame overlay",
+    "functions": {
+      "vkGetInstanceProcAddr": "vkGetInstanceProcAddr",
+      "vkGetDeviceProcAddr": "vkGetDeviceProcAddr",
+      "vkNegotiateLoaderLayerInterfaceVersion": "vkNegotiateLoaderLayerInterfaceVersion"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+[package]
+name = "vice250-menu"
+version = "0.1.0"
+edition = "2021"
+description = "Vice250 - in-game trainer overlay for GTA VI on KytyPS5-Native"
+
+[[bin]]
+name = "gta6menu"
+path = "src/main.rs"
+
+[[bin]]
+name = "leonida"
+path = "src/bin/leonida.rs"
+
+[[bin]]
+name = "gtavicall"
+path = "src/bin/gtavicall.rs"
+
+[[bin]]
+name = "overlay"
+path = "src/bin/overlay.rs"

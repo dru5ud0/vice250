@@ -1,0 +1,23 @@
+[package]
+name = "vice250-layer"
+version = "0.1.0"
+edition = "2021"
+description = "VICE250 Vulkan implicit layer payload (in-frame HUD test overlay)"
+license = "MIT"
+
+# NOTE: a Cargo *package* name may not start with a digit, but the library
+# target name may, so the built artifact is exactly libvice250_layer.so.
+[lib]
+name = "vice250_layer"
+crate-type = ["cdylib"]
+
+[dependencies]
+ash = "0.38"
+libloading = "0.8"
+fontdue = "0.9"
+
+[profile.release]
+opt-level = 3
+lto = false
+panic = "unwind"
+strip = false
