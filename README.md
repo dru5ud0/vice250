@@ -1,30 +1,32 @@
 # Vice250
 
-An in-game trainer for **GTA VI** (`PPSA38500`) running under **KytyPS5-Native**, drawn straight into the game's swapchain by an implicit Vulkan layer.
+An in-game trainer for **GTA VI** (`PPSA38500`) on **KytyPS5-Native**: 633 features in 14 categories, drawn straight into the game's swapchain by a Vulkan layer, driven by a Rust process that runs its calls inside the game's own script tick.
 
-No emulator fork. No game files. A Vulkan layer in Rust draws the overlay, and a small Rust process drives the game's own native table.
+No emulator fork. No game files. No jailbreak.
 
-| | | |
-|---|---|---|
-| ![menu](docs/images/menu.jpg) | ![spawn](docs/images/spawned-vehicle.jpg) | ![model](docs/images/model-change.jpg) |
-| Menu, 14 categories | Spawned vehicle, seated | Player model change |
+| | |
+|---|---|
+| ![menu](docs/images/menu.jpg) | ![spawn](docs/images/spawn.jpg) |
+| Menu, SELF tab | A spawned Banshee, on the ground, menu open |
+| ![spawn list](docs/images/spawn-list.jpg) | ![model](docs/images/model-change.jpg) |
+| SPAWN tab, 252 vehicles | Player model change |
 
 ## Features
 
-| Category | Items | Highlights |
+| Category | Items | What is in it |
 |---|---|---|
-| SELF | 29 | god mode, health, stamina, focus, wanted level, invisibility, collision, freeze, super jump, no ragdoll |
-| WEAPONS | 10 | infinite ammo, no reload, explosive rounds, one-shot kill, give all weapons, parachute |
-| VEHICLES | 14 | god mode, bulletproof tyres, engine, fuel, repair, flip, empty, boost, jump, warp, doors, delete |
-| SPAWN | 253 | 252 vehicles, ground-placed 4 m ahead, optional "enter new vehicle" |
+| SELF | 29 | god mode, health, stamina, focus, wanted level, invisibility, collision, freeze, super jump, no ragdoll, heal/refill |
+| WEAPONS | 10 | infinite ammo, no reload, explosive rounds, one-shot kill, give all weapons, parachute, max ammo, remove weapons |
+| VEHICLES | 14 | god mode, bulletproof tyres, engine, fuel, repair, flip, empty, speed boost, jump, warp, doors, delete |
+| SPAWN | 253 | 252 vehicles, placed on the ground 4 m ahead, optional "enter new vehicle" |
 | TELEPORT | 114 | verified save-point load-ins |
 | WORLD | 55 | clock, time scale, traffic density, blackout, cash readers |
 | WEATHER | 36 | every weather type, plus freeze |
-| PATCHES | 51 | 49 catalogue patches (next launch) + 2 live single-byte toggles |
+| PATCHES | 51 | 49 catalogue patches (next launch) and 2 live single-byte toggles |
 | MODELS | 10 | 8 player bodies, revert to original, model readout |
-| ENTITY / CAMERA / ANIMS / CHAOS | 45 | pool stats, camera, 27 animations, chaos items |
+| ENTITY / CAMERA / ANIMS / CHAOS / EXTRA | 45 | pool stats, camera, 27 animations, chaos items, diagnostics |
 
-Search works across all tabs, every item has a one-line description, and the menu remembers its tab, selection and visibility.
+Search works across every tab, each item has a one-line description, and the menu remembers its tab, selection and visibility between runs.
 
 ## How it works
 
@@ -34,102 +36,141 @@ Search works across all tabs, every item has a one-line description, and the men
   └─ guest image      ──► trampoline ──► runs natives inside the game's script tick
 ```
 
-* **Layer** (`layer/`) - implicit Vulkan layer, `ash` + `fontdue`. Hooks `vkQueuePresentKHR`, uploads a
-  CPU-rendered 900x620 panel into the swapchain image and presents. No readback, no blend pass.
-* **Menu** (`menu/`) - owns state, input and execution. Publishes to `/dev/shm/vice250-state`, reads input
-  from the DualSense, keyboard or a command channel.
-* **Trampoline** - a 164-byte guest stub hooked at `0x906C7C1FB` runs requested natives from inside the
-  game's script tick. This is what makes entity creation possible from outside the process.
+* **Layer** (`layer/`) - an implicit Vulkan layer written with `ash` and `fontdue`. It hooks `vkQueuePresentKHR`, uploads a CPU-rendered 900x620 panel into the swapchain image and presents. No readback, no extra pass.
+* **Menu** (`menu/`) - owns state, input and execution. Publishes state to `/dev/shm/vice250-state`, takes input from the DualSense, a keyboard or a command channel.
+* **Trampoline** - a 164-byte guest stub hooked at `0x906C7C1FB` runs requested natives from inside the game's script tick. That is what makes entity creation (vehicle spawn) possible from outside the process.
 
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the details.
+Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-## Running on the BC-250
+## Comparison
 
-Developed on an **AMD BC-250** (RDNA2 APU) with CachyOS, the `linux-cachyos-bc250` kernel and MastaG's
-KytyPS5-Native build. The exact kernel parameters, emulator environment (upscaler, frame generation,
-stability flags, memory sizing) and launch-script exports are in [`docs/BC250.md`](docs/BC250.md).
-
-Overlay cost on this hardware: **0.06-0.10 ms per frame**; the game stays at 30 + 30 (FSR3 frame generation).
+Side-by-side with the PS5 menus (Leonida, Americas, Vice, Basic Menu), including what they have that this does not: [`docs/COMPARISON.md`](docs/COMPARISON.md).
 
 ## Requirements
 
-* Linux x86_64, Vulkan 1.3 driver
-* [KytyPS5-Native](https://github.com/MastaG/KytyPS5-Native) with GTA VI
-* Rust stable
+* Linux x86_64 with a Vulkan 1.3 driver
+* [KytyPS5-Native](https://github.com/MastaG/KytyPS5-Native) with GTA VI running
+* Rust stable, and a C compiler for the ptrace helper
+* Developed and measured on an AMD BC-250 - see [`docs/BC250.md`](docs/BC250.md) for the exact kernel parameters and emulator settings
 
-## Install
+## Installation
+
+### 1. Get the source and build
 
 ```sh
 git clone https://github.com/dru5ud0/vice250
 cd vice250
+
+# allows the menu process to attach to the game (Yama ptrace_scope)
 gcc -shared -fPIC -O2 -o helpers/libptrace_any.so helpers/ptrace_any.c
-cargo build --release                 # builds the layer and the menu
-./scripts/install-layer.sh            # installs the implicit layer manifest
 
-# launch the game with the layer active
+# builds the layer and the menu into target/release/
+cargo build --release
+```
+
+Expected artifacts:
+
+```
+target/release/libvice250_layer.so   the Vulkan layer
+target/release/vice250               the menu
+target/release/gtavicall             CLI for native calls, spawn and patches
+```
+
+### 2. Install the layer manifest
+
+```sh
+./scripts/install-layer.sh
+```
+
+This writes `~/.local/share/vulkan/implicit_layer.d/VK_LAYER_VICE250_overlay.json` pointing at the built library.
+
+### 3. Launch the game with the layer enabled
+
+```sh
 LD_PRELOAD="$PWD/helpers/libptrace_any.so" \
-VK_LAYER_PATH="$PWD/target/release" VK_INSTANCE_LAYERS=VK_LAYER_VICE250_overlay \
+VK_LAYER_PATH="$PWD/target/release" \
+VK_INSTANCE_LAYERS=VK_LAYER_VICE250_overlay \
   /path/to/your-kyty-launch.sh
+```
 
-# in another terminal
+Use the launcher you normally play with - just add the three variables in front of it. The overlay appears once the game reaches gameplay.
+
+### 4. Start the menu
+
+In a second terminal:
+
+```sh
 ./target/release/vice250
 ```
 
-Environment variables:
+It prints `attached=true` and installs the script-tick trampoline. Wait for `gameplay` in the emulator log before starting the menu; if the menu says `game not attached`, start it again.
 
-| Variable | Effect |
-|---|---|
-| `KYTY_VICE250_DEBUG=1` | layer logging |
-| `KYTY_VICE250_STATE=<path>` | state file override |
-| `KYTY_VICE250_PAD=<event>` | force an input device |
-| `KYTY_VICE250_NO_TRAMP=1` | disable the script-tick trampoline |
+### 5. Check it works
+
+```sh
+cat /dev/shm/vice250-state     # the UI state the layer is drawing
+```
+
+Press d-pad left + R3 (or Tab) to show or hide the menu.
 
 ## Controls
 
 | Action | DualSense | Keyboard |
 |---|---|---|
 | Show / hide | d-pad left + R3, or double-tap R3 | Tab |
-| Move | d-pad up / down | arrows |
-| Change tab | d-pad left / right | arrows |
-| Activate | X | Enter |
-| Back | O | Escape |
+| Move | d-pad up / down | Up / Down |
+| Change tab | d-pad left / right | Left / Right |
+| Activate | Cross | Enter |
+| Back | Circle | Escape |
 | Search | - | `/` |
 
-Line commands can be written to `/dev/shm/vice250-cmd`: `toggle`, `show`, `hide`, `up`, `down`, `left`,
-`right`, `enter`, `search <text>`, `quit`.
+Commands can be sent to `/dev/shm/vice250-cmd`, one per line: `toggle`, `show`, `hide`, `up`, `down`, `left`, `right`, `enter`, `search <text>`, `clear`, `quit`.
+
+## Environment variables
+
+| Variable | Effect |
+|---|---|
+| `KYTY_VICE250_DEBUG=1` | layer logging |
+| `KYTY_VICE250_STATE=<path>` | override the state file |
+| `KYTY_VICE250_PAD=<event>` | force an input device |
+| `KYTY_VICE250_NO_TRAMP=1` | run native calls through the debugger path instead of the trampoline |
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| No overlay | layer not loaded: check `VK_LAYER_PATH` and `VK_INSTANCE_LAYERS`, then look for `VICE250` in the game log |
+| `game not attached` | menu started before gameplay - restart it after the emulator is in game |
+| `trampoline not installed` | guest image not loaded yet, or the process is not ptraceable - check `LD_PRELOAD` of the helper |
+| Actions time out | the game is paused; the script tick is stopped |
+| Menu ignores the controller | the pad is not bound: the log lists the device it found |
+| Everything black after a reboot | the desktop session is still locked; unlocking fixes the emulator window |
 
 ## Status
 
-Working and verified on the live game: overlay, 14 categories, search, descriptions, persistent config,
-vehicle spawn with ground placement and seat warp, player model change, live single-byte patch toggles.
+Working and verified on live hardware: overlay, 14 tabs, search, descriptions, persistent config, vehicle spawn with ground placement and seat warp, player model change, live single-byte patch toggles.
 
 ### In progress
 
-| Item | Where it stands |
+| Item | State |
 |---|---|
-| Aim / free-cam / noclip | needs a per-tick execution queue instead of one request per tick |
-| Weapon attachments and tints | needs inventory service calls (same path as money) |
-| Vehicle upgrades | the mod natives are not present in this build's handler table |
-| More teleport points | 114 today; only adding spots we can verify ourselves |
-| Old-body cleanup after model change | needs the script lock, see `docs/LIMITATIONS.md` |
-| Money write | blocked - inventory service needs the script lock |
-| Multi-byte live patch toggles | blocked - writing multi-byte code into a running game crashes it |
-
-## Limitations
-
-The measured limits (money, live patches, teleport count, model-change leftovers, GPU watchdog during
-trampoline install) are documented in [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md).
+| Aim / free cam / noclip | needs a per-tick execution queue instead of one request per tick |
+| Weapon attachments and tints | needs the inventory service (same path as money) |
+| Vehicle upgrades | mod natives are not in this build's handler table |
+| More teleport points | 114 today, only adding spots verified in game |
+| Old-body cleanup after model change | needs the script lock |
+| Money write | blocked - see `docs/LIMITATIONS.md` |
+| Live toggles for multi-byte patches | blocked - see `docs/LIMITATIONS.md` |
 
 ## Credits
 
 * [KytyPS5-Native](https://github.com/MastaG/KytyPS5-Native) - the emulator this targets
-* [KytyPS5](https://github.com/KytyPS5/KytyPS5) - upstream
+* [KytyPS5](https://github.com/KytyPS5/KytyPS5) - upstream emulator
 * [Rajdhani](https://fonts.google.com/specimen/Rajdhani) by Indian Type Foundry - UI font, SIL Open Font License
 
 ## Disclaimer
 
-No game code, assets, saves or patches are included. This is a UI and automation layer for a game you
-already own and run yourself. Use at your own risk.
+No game code, assets, saves or patches are included. This is a UI and automation layer for a game you already own and run yourself. Use at your own risk.
 
 ## License
 
