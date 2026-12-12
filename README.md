@@ -8,8 +8,10 @@ No emulator fork. No game files. No jailbreak.
 |---|---|
 | ![menu](docs/images/menu.jpg) | ![spawn](docs/images/spawn.jpg) |
 | Menu, SELF tab | A spawned Banshee, on the ground, menu open |
-| ![spawn list](docs/images/spawn-list.jpg) | ![model](docs/images/model-change.jpg) |
-| SPAWN tab, 252 vehicles | Player model change |
+| ![lucia](docs/images/lucia.jpg) | ![model](docs/images/model-change.jpg) |
+| In game, menu open | Player model change |
+| ![spawn list](docs/images/spawn-list.jpg) | |
+| SPAWN tab, 252 vehicles | |
 
 ## Features
 
